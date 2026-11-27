@@ -1,0 +1,114 @@
+FOCUS | DETALHES TÉCNICOS DA ENTREGA 1
+
+O Focus é uma aplicação web local para organizar tarefas pessoais. A página
+Tarefas reúne cadastro, edição, filtros e histórico. A página Hoje mostra o
+plano diário, as pendências, os próximos prazos, o progresso e o tempo restante.
+
+1. ARQUITETURA
+
+Fluxo de uma chamada no ambiente local
+
+  Navegador -> Angular (127.0.0.1:4200)
+            -> proxy /api -> ASP.NET Core (127.0.0.1:5050)
+            -> FocusService -> IFocusStore / FocusStore -> arquivo JSON
+
+Frontend. Angular 22, TypeScript 6, HTML e CSS, com Node.js 26 e npm.
+O componente App controla as duas telas, os formulários e os estados da
+interface. O ApiService usa HttpClient para chamar a API pelo caminho /api.
+O servidor de desenvolvimento do Angular encaminha essas chamadas à API.
+
+Backend. API REST em C# e ASP.NET Core 10, com rotas definidas em Program.cs.
+O FocusService valida os dados, aplica as regras de negócio e calcula o
+resumo diário. A API devolve respostas JSON e informa erros de validação
+e conflitos de estado. Os dois servidores escutam apenas no computador local.
+
+Rotas principais
+
+  GET    /api/health                 Verifica se a API está respondendo.
+  GET    /api/today                  Retorna o plano e os indicadores do dia.
+  GET    /api/tasks                  Lista tarefas e aplica filtros.
+  POST   /api/tasks                  Cria uma tarefa.
+  GET    /api/tasks/{id}             Retorna os detalhes e o histórico.
+  PUT    /api/tasks/{id}             Atualiza uma tarefa pendente e ativa.
+  DELETE /api/tasks/{id}             Exclui a tarefa e seu histórico.
+  POST   /api/tasks/{id}/complete    Conclui uma tarefa.
+  POST   /api/tasks/{id}/reopen      Reabre uma tarefa.
+  POST   /api/tasks/{id}/archive     Arquiva uma tarefa.
+  POST   /api/tasks/{id}/restore     Restaura uma tarefa arquivada.
+
+Dados. O arquivo api/data/focus.json contém as listas tasks e events.
+O histórico registra criação, conclusão, reabertura, arquivamento, restauração
+e alterações de prazo. O caminho do arquivo pode ser configurado pela chave
+FocusDataFile. A API carrega os dados em memória e usa um semáforo para
+coordenar leituras e escritas no mesmo processo. Cada alteração é aplicada a
+uma cópia, gravada em um arquivo temporário e movida para o caminho definitivo.
+O estado em memória é atualizado depois que a substituição termina. O serviço
+depende da interface IFocusStore, que delimita a parte a adaptar quando for
+implementada a persistência em PostgreSQL.
+
+Regras do dia. A API calcula a data em America/Sao_Paulo. Para tarefas
+pendentes e ativas, a classificação segue esta ordem: prazo vencido, tarefa
+planejada ou com prazo para hoje, planejamento atrasado e prazo nos próximos
+três dias. Cada tarefa aparece em uma única seção. O progresso divide as
+tarefas elegíveis concluídas no dia pelo total elegível. A estimativa restante
+soma os minutos das tarefas pendentes do plano e informa quantas estão sem
+estimativa.
+
+2. ESTRUTURA DOS ARQUIVOS PRINCIPAIS
+
+  api/
+    api.csproj                      Projeto ASP.NET Core.
+    Program.cs                      Configuração da API e rotas REST.
+    Models.cs                       Tarefas, eventos e contratos JSON.
+    FocusService.cs                 Validação, operações e regras da página Hoje.
+    FocusStore.cs                   Interface e implementação do armazenamento.
+    appsettings.json                Configuração da API.
+    data/focus.json                 Dados locais gerados pela aplicação.
+
+  web/
+    angular.json                    Configuração de compilação e testes.
+    package.json e package-lock.json
+                                    Scripts, dependências e versões resolvidas.
+    proxy.conf.json                 Encaminhamento de /api ao backend.
+    public/                         Arquivos estáticos.
+    src/main.ts                     Ponto de entrada do Angular.
+    src/styles.css                   Estilos globais.
+    src/app/app.ts                   Estado e ações da interface.
+    src/app/focus.html               Telas, formulários e painel de detalhes.
+    src/app/app.css                  Estilos do componente principal.
+    src/app/api.service.ts           Cliente HTTP.
+    src/app/models.ts                Tipos usados pelo frontend.
+    src/app/app.spec.ts              Testes da interface em Vitest.
+
+  tests/Focus.Checks/                Projeto .NET de verificação.
+    FocusChecks.cs                   Testes de regras e persistência.
+
+  README.md                         Instruções para rodar e fazer backup.
+  AGENTS.md                         Orientações para mudanças no projeto.
+  Focus_ERS_Entrega_1_v1.0.docx        Especificação funcional original.
+
+3. SEQUÊNCIA EM QUE O FOCUS FOI CONSTRUÍDO
+
+  1. Li a especificação da Entrega 1, conferi as ferramentas disponíveis e
+     mantive Angular e ASP.NET Core. Adotei persistência em JSON conforme
+     a decisão para esta etapa.
+  2. Criei a base da API com o modelo web do .NET e a do frontend com o
+     Angular CLI, nas pastas api/ e web/.
+  3. Modelei tarefas, eventos e respostas da API. Implementei a leitura e a
+     gravação do JSON, o ciclo de vida das tarefas, a validação de datas,
+     os filtros e os cálculos da página Hoje. Compilei a API.
+  4. Instalei as dependências originais do frontend durante a construção.
+     Implementei o cliente HTTP, as duas telas, o formulário e o painel de
+     histórico. Configurei o proxy local e ajustei o limite de tamanho do CSS
+     após a primeira compilação do Angular.
+  5. Criei verificações de domínio com um relógio controlável e um arquivo
+     de teste. Atualizei os testes da interface e exercitei a API por HTTP
+     da criação à exclusão de uma tarefa. Confirmei que o Angular servia
+     a página e encaminhava chamadas pelo proxy.
+  6. Registrei no README.md as instruções para iniciar os dois servidores,
+     executar os testes e copiar o JSON para backup.
+  7. Separei o contrato de armazenamento em IFocusStore para facilitar a
+     futura troca de persistência. Após observar uma falha intermitente do
+     Windows ao substituir o JSON, adicionei novas tentativas com pausas
+     curtas. As verificações de domínio e persistência passaram em três
+     execuções consecutivas depois desse ajuste.

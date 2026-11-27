@@ -1,0 +1,149 @@
+<div class="app-shell">
+  <aside class="sidebar" aria-label="Navegação principal">
+    <div class="brand"><span class="brand-mark">F</span><span>focus<span class="brand-dot">.</span></span></div>
+    <div class="sidebar-label">ESPAÇO PESSOAL</div>
+    <nav>
+      <button type="button" class="nav-item" [class.active]="page() === 'today'" (click)="showPage('today')"><span class="nav-icon">◫</span> Hoje</button>
+      <button type="button" class="nav-item" [class.active]="page() === 'tasks'" (click)="showPage('tasks')"><span class="nav-icon">☷</span> Tarefas</button>
+    </nav>
+    <div class="sidebar-footer">Um passo de cada vez.</div>
+  </aside>
+
+  <main class="main-content">
+    <div class="topbar"><span>SEU PLANEJAMENTO</span><span class="topbar-status"><i></i> Dados locais</span></div>
+
+    @if (error()) { <div class="alert error" role="alert">{{ error() }}</div> }
+    @if (notice()) { <div class="alert success" role="status">{{ notice() }} <button type="button" aria-label="Fechar aviso" (click)="dismissNotice()">×</button></div> }
+
+    @if (page() === 'today') {
+      <header class="page-header">
+        <div><div class="eyebrow">VISÃO DO DIA · {{ dateLabel(today()?.date ?? null) }}</div><h1>Bom dia. Vamos focar?</h1><p>Seu plano de hoje, com o que precisa de atenção.</p></div>
+        <button type="button" class="primary-button" (click)="openCreate()"><span>＋</span> Nova tarefa</button>
+      </header>
+
+      @if (today(); as day) {
+        <div class="overview-grid">
+          <section class="progress-card" aria-label="Progresso de hoje">
+            <div class="card-kicker">PROGRESSO DE HOJE</div>
+            @if (day.percent === null) {
+              <div class="progress-empty">Não há tarefas para hoje</div>
+              <p>Planeje uma tarefa para começar.</p>
+            } @else {
+              <div class="progress-line"><strong>{{ day.percent }}%</strong><span>{{ day.completedCount }} de {{ day.totalCount }} concluídas</span></div>
+              <div class="progress-track" role="progressbar" [attr.aria-valuenow]="day.percent" aria-valuemin="0" aria-valuemax="100"><div [style.width.%]="day.percent"></div></div>
+              <p>Continue no seu ritmo.</p>
+            }
+          </section>
+          <section class="metric-card" aria-label="Tempo restante">
+            <div class="card-kicker">TEMPO RESTANTE</div>
+            <strong>{{ !day.forToday.length ? 'Sem tarefas pendentes' : day.withoutEstimate === day.forToday.length ? 'Sem estimativa' : durationLabel(day.estimatedMinutesRemaining) }}</strong>
+            <p>{{ day.withoutEstimate }} {{ day.withoutEstimate === 1 ? 'tarefa sem estimativa' : 'tarefas sem estimativa' }}</p>
+          </section>
+          <section class="metric-card" aria-label="Pendências">
+            <div class="card-kicker">PRECISAM DE ATENÇÃO</div>
+            <strong>{{ day.pending.length }}</strong>
+            <p>{{ day.pending.length === 1 ? 'pendência no radar' : 'pendências no radar' }}</p>
+          </section>
+        </div>
+
+        <section class="section-card">
+          <div class="section-heading"><div><span class="section-symbol violet">●</span><h2>Tarefas para hoje</h2><span class="count">{{ day.forToday.length + day.completed.length }}</span></div><span>Seu plano diário</span></div>
+          @for (item of day.forToday; track item.task.id) {
+            <div class="task-row">
+              <button type="button" class="check-button" [disabled]="busy()" [attr.aria-label]="'Concluir ' + item.task.title" (click)="action(item.task, 'complete')">○</button>
+              <button type="button" class="task-content" (click)="openDetails(item.task.id)"><strong>{{ item.task.title }}</strong><span class="task-meta"><span class="priority" [class]="item.task.priority">{{ priorityLabel(item.task.priority) }}</span>@if (item.task.deadline) { <span>Prazo {{ dateLabel(item.task.deadline) }}</span> }@if (item.task.durationMinutes) { <span>{{ durationLabel(item.task.durationMinutes) }}</span> }</span><span class="markers">@for (marker of item.markers; track marker) { <em [class]="marker">{{ markerLabel(marker) }}</em> }</span></button>
+              <button type="button" class="row-chevron" [attr.aria-label]="'Detalhes de ' + item.task.title" (click)="openDetails(item.task.id)">›</button>
+            </div>
+          }
+          @for (item of day.completed; track item.task.id) {
+            <div class="task-row completed-row">
+              <button type="button" class="check-button checked" [disabled]="busy()" [attr.aria-label]="'Reabrir ' + item.task.title" (click)="action(item.task, 'reopen')">✓</button>
+              <button type="button" class="task-content" (click)="openDetails(item.task.id)"><strong>{{ item.task.title }}</strong><span class="task-meta">Concluída hoje · {{ priorityLabel(item.task.priority) }}</span></button>
+              <button type="button" class="row-chevron" [attr.aria-label]="'Detalhes de ' + item.task.title" (click)="openDetails(item.task.id)">›</button>
+            </div>
+          }
+          @if (!day.forToday.length && !day.completed.length) { <div class="empty-state">Nenhuma tarefa planejada para hoje. Crie uma ou escolha uma data na página Tarefas.</div> }
+        </section>
+
+        <div class="two-columns">
+          <section class="section-card">
+            <div class="section-heading"><div><span class="section-symbol amber">●</span><h2>Pendências</h2><span class="count">{{ day.pending.length }}</span></div></div>
+            @for (item of day.pending; track item.task.id) {
+              <div class="compact-row"><button type="button" (click)="openDetails(item.task.id)"><strong>{{ item.task.title }}</strong><span class="markers">@for (marker of item.markers; track marker) { <em [class]="marker">{{ markerLabel(marker) }}</em> }</span></button><span class="priority" [class]="item.task.priority">{{ priorityLabel(item.task.priority) }}</span></div>
+            }
+            @if (!day.pending.length) { <div class="empty-state">Tudo em dia por aqui.</div> }
+          </section>
+          <section class="section-card">
+            <div class="section-heading"><div><span class="section-symbol blue">●</span><h2>Próximos vencimentos</h2><span class="count">{{ day.upcoming.length }}</span></div></div>
+            @for (item of day.upcoming; track item.task.id) {
+              <div class="compact-row"><button type="button" (click)="openDetails(item.task.id)"><strong>{{ item.task.title }}</strong><span>Prazo {{ dateLabel(item.task.deadline) }}</span></button><span class="priority" [class]="item.task.priority">{{ priorityLabel(item.task.priority) }}</span></div>
+            }
+            @if (!day.upcoming.length) { <div class="empty-state">Nenhum prazo nos próximos três dias.</div> }
+          </section>
+        </div>
+      } @else { <div class="loading">Carregando seu dia...</div> }
+    }
+
+    @if (page() === 'tasks') {
+      <header class="page-header">
+        <div><div class="eyebrow">ORGANIZAÇÃO</div><h1>Suas tarefas</h1><p>Encontre, planeje e acompanhe tudo em um lugar.</p></div>
+        <button type="button" class="primary-button" (click)="openCreate()"><span>＋</span> Nova tarefa</button>
+      </header>
+
+      <section class="filters" aria-label="Filtros de tarefas">
+        <label>Status<select [(ngModel)]="filters.status" (ngModelChange)="applyFilters()"><option value="all">Todos</option><option value="pending">Pendentes</option><option value="completed">Concluídas</option></select></label>
+        <label>Prioridade<select [(ngModel)]="filters.priority" (ngModelChange)="applyFilters()"><option value="all">Todas</option><option value="high">Alta</option><option value="medium">Média</option><option value="low">Baixa</option></select></label>
+        <label>Visualizar<select [(ngModel)]="filters.archived" (ngModelChange)="applyFilters()"><option [ngValue]="false">Ativas</option><option [ngValue]="true">Arquivadas</option></select></label>
+        <label>Data<select [(ngModel)]="filters.dateField" (ngModelChange)="applyFilters()"><option value="plannedDate">Planejada</option><option value="deadline">Prazo</option></select></label>
+        <label>De<input type="date" [(ngModel)]="filters.from" (change)="applyFilters()"></label>
+        <label>Até<input type="date" [(ngModel)]="filters.to" (change)="applyFilters()"></label>
+      </section>
+
+      <section class="section-card task-list">
+        <div class="section-heading"><div><h2>{{ filters.archived ? 'Arquivadas' : 'Tarefas ativas' }}</h2><span class="count">{{ tasks().length }}</span></div><span>Ordenadas por prioridade e prazo</span></div>
+        @for (task of tasks(); track task.id) {
+          <div class="task-row">
+            @if (!task.archived && task.status === 'pending') { <button type="button" class="check-button" [disabled]="busy()" [attr.aria-label]="'Concluir ' + task.title" (click)="action(task, 'complete')">○</button> }
+            @else if (!task.archived) { <button type="button" class="check-button checked" [disabled]="busy()" [attr.aria-label]="'Reabrir ' + task.title" (click)="action(task, 'reopen')">✓</button> }
+            @else { <span class="archived-icon">□</span> }
+            <button type="button" class="task-content" (click)="openDetails(task.id)"><strong [class.done]="task.status === 'completed'">{{ task.title }}</strong><span class="task-meta"><span class="priority" [class]="task.priority">{{ priorityLabel(task.priority) }}</span><span>{{ task.status === 'completed' ? 'Concluída' : 'Pendente' }}</span>@if (task.plannedDate) { <span>Planejada {{ dateLabel(task.plannedDate) }}</span> }@if (task.deadline) { <span>Prazo {{ dateLabel(task.deadline) }}</span> }</span></button>
+            <button type="button" class="row-chevron" [attr.aria-label]="'Detalhes de ' + task.title" (click)="openDetails(task.id)">›</button>
+          </div>
+        }
+        @if (!tasks().length) { <div class="empty-state">Nenhuma tarefa encontrada com esses filtros.</div> }
+      </section>
+    }
+  </main>
+</div>
+
+@if (formOpen() || selected()) {
+  <div class="overlay" (click)="closePanel()"></div>
+  <aside class="drawer" aria-label="Detalhes da tarefa">
+    <div class="drawer-top"><span>{{ formOpen() ? (editingId() ? 'EDITAR TAREFA' : 'NOVA TAREFA') : 'DETALHES DA TAREFA' }}</span><button type="button" aria-label="Fechar painel" (click)="closePanel()">×</button></div>
+    @if (formOpen()) {
+      <form #taskForm="ngForm" (ngSubmit)="save()" class="task-form">
+        <h2>{{ editingId() ? 'Editar tarefa' : 'O que você vai fazer?' }}</h2>
+        <p>Organize os detalhes no seu ritmo. Só o título é obrigatório.</p>
+        <label>Título <span>*</span><input name="title" type="text" [(ngModel)]="form.title" required maxlength="150" autofocus placeholder="Ex.: Revisar o projeto"></label>
+        <label>Anotações<textarea name="description" [(ngModel)]="form.description" maxlength="10000" rows="4" placeholder="Adicione detalhes, se quiser"></textarea></label>
+        <div class="form-grid"><label>Data planejada<input name="plannedDate" type="date" [(ngModel)]="form.plannedDate"></label><label>Prazo<input name="deadline" type="date" [(ngModel)]="form.deadline"></label></div>
+        <div class="form-grid"><label>Prioridade<select name="priority" [(ngModel)]="form.priority"><option value="low">Baixa</option><option value="medium">Média</option><option value="high">Alta</option></select></label><label>Duração estimada (min)<input name="duration" type="number" min="1" step="1" [(ngModel)]="form.durationMinutes" placeholder="Opcional"></label></div>
+        <div class="drawer-actions"><button type="button" class="secondary-button" (click)="closePanel()">Cancelar</button><button type="submit" class="primary-button" [disabled]="taskForm.invalid || busy()">{{ busy() ? 'Salvando...' : 'Salvar tarefa' }}</button></div>
+      </form>
+    } @else if (selected(); as detail) {
+      <div class="details">
+        <div class="detail-heading"><span class="priority" [class]="detail.task.priority">{{ priorityLabel(detail.task.priority) }}</span><h2>{{ detail.task.title }}</h2><span class="detail-state">{{ detail.task.archived ? 'Arquivada' : detail.task.status === 'completed' ? 'Concluída' : 'Pendente' }}</span></div>
+        @if (detail.task.description) { <section><h3>Anotações</h3><p class="description">{{ detail.task.description }}</p></section> }
+        <section><h3>Planejamento</h3><dl class="facts"><div><dt>Data planejada</dt><dd>{{ dateLabel(detail.task.plannedDate) }}</dd></div><div><dt>Prazo</dt><dd>{{ dateLabel(detail.task.deadline) }}</dd></div><div><dt>Duração estimada</dt><dd>{{ durationLabel(detail.task.durationMinutes) }}</dd></div><div><dt>Criada em</dt><dd>{{ momentLabel(detail.task.createdAt) }}</dd></div></dl></section>
+        <div class="detail-actions">
+          @if (!detail.task.archived && detail.task.status === 'pending') { <button type="button" class="primary-button" [disabled]="busy()" (click)="action(detail.task, 'complete')">Concluir</button><button type="button" class="secondary-button" (click)="openEdit(detail.task)">Editar</button> }
+          @if (!detail.task.archived && detail.task.status === 'completed') { <button type="button" class="secondary-button" [disabled]="busy()" (click)="action(detail.task, 'reopen')">Reabrir</button> }
+          @if (!detail.task.archived) { <button type="button" class="secondary-button" [disabled]="busy()" (click)="action(detail.task, 'archive')">Arquivar</button> }
+          @if (detail.task.archived) { <button type="button" class="primary-button" [disabled]="busy()" (click)="action(detail.task, 'restore')">Restaurar</button> }
+          @if (page() === 'tasks') { <button type="button" class="danger-button" [disabled]="busy()" (click)="remove(detail.task)">Excluir definitivamente</button> }
+        </div>
+        <section class="history"><h3>Histórico</h3>@for (event of detail.events; track event.id) { <div class="history-item"><span class="history-dot"></span><div><strong>{{ eventLabel(event) }}</strong>@if (event.type === 'deadlineChanged') { <p>{{ dateLabel(event.previousDeadline) }} → {{ dateLabel(event.newDeadline) }}</p> }<small>{{ momentLabel(event.occurredAt) }}</small></div></div> }</section>
+      </div>
+    }
+  </aside>
+}
