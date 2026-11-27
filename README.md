@@ -15,20 +15,18 @@ Aplicação local de tarefas baseada em `Focus_ERS_Entrega_1_v1.0.docx`. O front
 2. Abra um primeiro terminal e execute:
 
    ```powershell
-   cd C:\code\codex-lab\api
+   cd <pasta raiz do projeo>\api
    dotnet run --no-launch-profile
    ```
 
    A API responde em `http://127.0.0.1:5050`. Para conferir, abra `http://127.0.0.1:5050/api/health`.
-
 3. Abra um segundo terminal e execute:
 
    ```powershell
-   cd C:\code\codex-lab\web
+   cd <pasta raiz do projeto>\web
    npm ci
    npm start
    ```
-
 4. Abra `http://127.0.0.1:4200` no navegador. Mantenha os dois terminais abertos enquanto usar o Focus. Para encerrar, pressione `Ctrl+C` em cada um.
 
 O servidor Angular encaminha `/api` para a API local. Ambos escutam apenas na interface local do computador.
@@ -36,8 +34,8 @@ O servidor Angular encaminha `/api` para a API local. Ambos escutam apenas na in
 ## Testar
 
 ```powershell
-dotnet run --project C:\code\codex-lab\tests\Focus.Checks\Focus.Checks.csproj
-cd C:\code\codex-lab\web
+dotnet run --project <pasta raiz do progeto>\tests\Focus.Checks\Focus.Checks.csproj
+cd <pasta raiz do pojeto>\web
 npm test -- --watch=false
 npm run build
 ```
