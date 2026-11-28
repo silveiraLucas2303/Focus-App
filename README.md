@@ -19,6 +19,7 @@ Aplicação local de tarefas baseada em `Focus_ERS_Entrega_1_v1.0.docx`. O front
    dotnet run --no-launch-profile
    ```
 
+
    A API responde em `http://127.0.0.1:5050`. Para conferir, abra `http://127.0.0.1:5050/api/health`.
 3. Abra um segundo terminal e execute:
 
